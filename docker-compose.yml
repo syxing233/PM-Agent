@@ -24,6 +24,7 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/pm_agent
       CORS_ORIGINS: http://localhost:3000
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
     ports:
       - "8000:8000"

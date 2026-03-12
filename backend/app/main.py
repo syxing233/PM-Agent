@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.ideas import router as ideas_router
+from app.api.llm import router as llm_router
 from app.config import get_settings
 from app.database import Base, engine
 
@@ -28,6 +29,7 @@ app.add_middleware(
 )
 
 app.include_router(ideas_router, prefix=settings.api_prefix)
+app.include_router(llm_router, prefix=settings.api_prefix)
 
 
 @app.get("/health")

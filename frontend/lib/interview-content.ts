@@ -32,8 +32,64 @@ export type ProjectUpdate = {
   addedTech: string[];
 };
 
+export type AgentGraphNode = {
+  id: string;
+  title: string;
+  subtitle: string;
+  status: AgentNodeStatus;
+  x: number;
+  y: number;
+};
+
+export type AgentGraphEdge = {
+  id: string;
+  from: string;
+  to: string;
+  style: "solid" | "dashed";
+  label?: string;
+};
+
 export const projectPitch =
   "这是一个 Idea Validation Agent：把一个模糊想法转成结构化判断，输出是否值得做、技术难点和最短验证路径。";
+
+export const graphCanvas = {
+  width: 1940,
+  height: 420,
+};
+
+export const agentGraphNodes: AgentGraphNode[] = [
+  { id: "input", title: "Idea Input", subtitle: "接收想法", status: "current", x: 40, y: 120 },
+  { id: "runtime-config", title: "Runtime Config", subtitle: "模型/API参数", status: "current", x: 260, y: 40 },
+  { id: "online-catalog", title: "Online Catalog", subtitle: "在线目录抓取", status: "current", x: 260, y: 200 },
+  { id: "model-discovery", title: "Model Discovery", subtitle: "实时拉取模型", status: "current", x: 480, y: 40 },
+  { id: "idea-store", title: "Idea Store", subtitle: "原始想法落库", status: "current", x: 260, y: 120 },
+  { id: "orchestrator", title: "Orchestrator", subtitle: "评估编排", status: "current", x: 700, y: 120 },
+  { id: "llm", title: "LLM Evaluator", subtitle: "主评估路径", status: "current", x: 980, y: 40 },
+  { id: "heuristics", title: "Heuristic", subtitle: "降级兜底", status: "current", x: 980, y: 200 },
+  { id: "guardrail", title: "Schema Guardrail", subtitle: "结构校验", status: "current", x: 1260, y: 120 },
+  { id: "evaluation-store", title: "Evaluation Store", subtitle: "评估结果落库", status: "current", x: 1480, y: 120 },
+  { id: "report", title: "Report UI", subtitle: "结果可视化", status: "current", x: 1700, y: 120 },
+  { id: "feedback-loop", title: "Feedback Loop", subtitle: "效果回流", status: "planned", x: 1480, y: 300 },
+  { id: "experiment-tracker", title: "Experiment Tracker", subtitle: "实验追踪", status: "planned", x: 1700, y: 300 },
+];
+
+export const agentGraphEdges: AgentGraphEdge[] = [
+  { id: "e0", from: "input", to: "runtime-config", style: "solid", label: "Params" },
+  { id: "e0c", from: "runtime-config", to: "online-catalog", style: "solid", label: "Catalog" },
+  { id: "e0b", from: "runtime-config", to: "model-discovery", style: "solid", label: "/models" },
+  { id: "e1", from: "input", to: "idea-store", style: "solid" },
+  { id: "e2", from: "idea-store", to: "orchestrator", style: "solid" },
+  { id: "e2b", from: "runtime-config", to: "orchestrator", style: "solid" },
+  { id: "e2c", from: "model-discovery", to: "orchestrator", style: "solid" },
+  { id: "e3", from: "orchestrator", to: "llm", style: "solid", label: "LLM" },
+  { id: "e4", from: "orchestrator", to: "heuristics", style: "solid", label: "Fallback" },
+  { id: "e5", from: "llm", to: "guardrail", style: "solid" },
+  { id: "e6", from: "heuristics", to: "guardrail", style: "solid" },
+  { id: "e7", from: "guardrail", to: "evaluation-store", style: "solid" },
+  { id: "e8", from: "evaluation-store", to: "report", style: "solid" },
+  { id: "e9", from: "evaluation-store", to: "feedback-loop", style: "dashed", label: "Planned" },
+  { id: "e10", from: "feedback-loop", to: "experiment-tracker", style: "dashed", label: "Planned" },
+];
 
 export const agentNodes: AgentNode[] = [
   {
@@ -45,6 +101,36 @@ export const agentNodes: AgentNode[] = [
     inputs: ["Web 表单", "API 请求"],
     outputs: ["IdeaCreate payload"],
     tech: ["Next.js", "TypeScript", "FastAPI"],
+  },
+  {
+    id: "runtime-config",
+    name: "Runtime Model Config",
+    stage: "控制层",
+    status: "current",
+    description: "支持 Provider/Model 预置与自定义双模式，并按请求调整 Base URL、温度和超时。",
+    inputs: ["模型与 API 参数"],
+    outputs: ["LLM runtime config"],
+    tech: ["OpenAI Compatible API", "Request-level override", "Preset + custom mode"],
+  },
+  {
+    id: "online-catalog",
+    name: "Online Latest Catalog",
+    stage: "控制层",
+    status: "current",
+    description: "在线抓取公开模型目录，返回 Provider 分类与运行兼容元信息，动态更新候选列表。",
+    inputs: ["Public catalog API"],
+    outputs: ["Dynamic provider/model options"],
+    tech: ["OpenRouter public models API", "Provider category + runtime metadata"],
+  },
+  {
+    id: "model-discovery",
+    name: "Model Discovery",
+    stage: "控制层",
+    status: "current",
+    description: "通过 Provider `/models` 实时拉取当前可用模型列表。",
+    inputs: ["api_base_url", "api_key"],
+    outputs: ["Latest model list"],
+    tech: ["OpenAI Compatible /models endpoint"],
   },
   {
     id: "idea-store",
@@ -152,7 +238,7 @@ export const techLayers: TechLayer[] = [
   {
     layer: "Agent Runtime",
     description: "单 Agent 工作流和降级策略",
-    items: ["LLM evaluator", "Heuristic fallback", "Schema guardrail"],
+    items: ["Runtime model config", "Online latest catalog", "LLM evaluator", "Heuristic fallback", "Schema guardrail"],
   },
   {
     layer: "Data",
@@ -197,9 +283,70 @@ export const interviewQuestions: InterviewQuestion[] = [
     answer:
       "增加用户体系、异步任务队列、实验追踪、评估反馈闭环和可观测性，再逐步拆分独立服务。",
   },
+  {
+    question: "为什么有些 Provider 会提示需要适配器/网关？",
+    answer:
+      "因为当前后端运行时是 OpenAI Compatible `chat/completions` 协议。对于官方接口协议不一致的 Provider，需要通过兼容网关或适配层接入。",
+  },
 ];
 
 export const projectUpdates: ProjectUpdate[] = [
+  {
+    version: "v1.4.0",
+    date: "2026-03-11",
+    title: "主流模型目录升级（国际+国内）",
+    summary: "补全主流 Provider 预置清单，并支持按分类展示与兼容性提示。",
+    changed: [
+      "预置 Provider 按国际/国内两组维护",
+      "Provider 下拉改为分组可视化（optgroup）",
+      "在线目录接口返回 category/runtime_support 元信息",
+      "前端对需要适配器的 Provider 给出明确提示",
+    ],
+    addedNodes: [],
+    addedTech: ["Provider metadata enrichment", "Compatibility hint UX"],
+  },
+  {
+    version: "v1.3.0",
+    date: "2026-03-11",
+    title: "预置+自定义双模式与在线目录",
+    summary: "Provider/Model 支持双模式切换，并可在线获取最新目录。",
+    changed: [
+      "Provider 支持预置模式和自定义模式切换",
+      "Model 支持选择模式和手动输入模式切换",
+      "新增在线目录接口并接入前端",
+      "模型候选支持预置、在线和实时拉取合并",
+    ],
+    addedNodes: ["Online Latest Catalog"],
+    addedTech: ["OpenRouter latest catalog feed", "Preset + custom dual-mode UX"],
+  },
+  {
+    version: "v1.2.0",
+    date: "2026-03-10",
+    title: "实时模型发现能力",
+    summary: "支持按请求拉取 Provider 最新模型，不再只依赖预置列表。",
+    changed: [
+      "新增 /api/v1/llm/discover-models 接口",
+      "前端模型输入改为可输入 + 建议列表",
+      "新增“拉取最新模型列表”按钮",
+      "模型选择支持预置与实时拉取合并",
+    ],
+    addedNodes: ["Model Discovery"],
+    addedTech: ["Provider /models API", "Dynamic model suggestion"],
+  },
+  {
+    version: "v1.1.0",
+    date: "2026-03-10",
+    title: "请求级模型参数面板",
+    summary: "前端可动态切换主流模型与 API 参数，后端按请求优先使用该配置。",
+    changed: [
+      "增加模型与 API 参数配置面板",
+      "预置主流 Provider 和 Model 列表",
+      "支持请求级 llm_config 覆盖默认配置",
+      "LLM 调用失败自动回退规则评估",
+    ],
+    addedNodes: ["Runtime Model Config"],
+    addedTech: ["OpenAI Compatible API", "Request-level LLM config override"],
+  },
   {
     version: "v1.0.0",
     date: "2026-03-10",
@@ -225,5 +372,5 @@ export const projectUpdates: ProjectUpdate[] = [
 ];
 
 // Update guide:
-// 每次项目迭代，只需要更新本文件中的 `projectUpdates`, `agentNodes`, `techLayers`。
-// 页面会自动把新增节点、技术栈和变更可视化展示出来。
+// 每次项目迭代，只需要更新本文件中的 `projectUpdates`, `agentNodes`, `techLayers`, `agentGraphNodes`, `agentGraphEdges`。
+// 页面会自动把新增节点、技术栈、变更和画布关系可视化展示出来。

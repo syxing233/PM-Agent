@@ -16,8 +16,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN">
-      <body className={headingFont.variable}>{children}</body>
+    <html lang="zh-CN" className="antialiased">
+      <body className={`${headingFont.variable} h-screen w-screen overflow-hidden bg-slate-50 text-slate-800 font-sans`}>
+        {children}
+      </body>
     </html>
   );
 }

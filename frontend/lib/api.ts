@@ -1,8 +1,49 @@
+export type LLMRuntimeConfigPayload = {
+  enabled: boolean;
+  provider?: string;
+  api_base_url?: string;
+  api_key?: string;
+  model?: string;
+  temperature?: number;
+  timeout_seconds?: number;
+};
+
+export type DiscoverModelsPayload = {
+  api_base_url: string;
+  api_key: string;
+};
+
+export type DiscoverModelItem = {
+  id: string;
+  provider?: string | null;
+  owned_by?: string | null;
+  created?: number | null;
+};
+
+export type DiscoverModelsResponse = {
+  models: DiscoverModelItem[];
+};
+
+export type ProviderCatalogItem = {
+  id: string;
+  label: string;
+  category?: "International First-party APIs" | "China First-party/Platform APIs";
+  runtime_support?: "openai_compatible" | "adapter_required";
+  api_base_url: string;
+  models: string[];
+};
+
+export type LatestCatalogResponse = {
+  source: string;
+  providers: ProviderCatalogItem[];
+};
+
 export type IdeaCreatePayload = {
   title: string;
   description: string;
   target_user?: string;
   problem_statement?: string;
+  llm_config?: LLMRuntimeConfigPayload;
 };
 
 export type RiskItem = {
@@ -80,6 +121,17 @@ export async function validateIdea(payload: IdeaCreatePayload): Promise<Validate
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function discoverModels(payload: DiscoverModelsPayload): Promise<DiscoverModelsResponse> {
+  return request<DiscoverModelsResponse>("/llm/discover-models", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchLatestCatalog(): Promise<LatestCatalogResponse> {
+  return request<LatestCatalogResponse>("/llm/latest-catalog");
 }
 
 export async function listIdeas(limit = 30): Promise<IdeaWithLatestEvaluation[]> {

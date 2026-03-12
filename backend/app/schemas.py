@@ -5,11 +5,67 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class LLMRuntimeConfig(BaseModel):
+    enabled: bool = True
+    provider: str | None = Field(default=None, max_length=80)
+    api_base_url: str | None = Field(default=None, max_length=300)
+    api_key: str | None = Field(default=None, max_length=300)
+    model: str | None = Field(default=None, max_length=120)
+    temperature: float = Field(default=0.2, ge=0.0, le=2.0)
+    timeout_seconds: int = Field(default=25, ge=5, le=120)
+
+    @field_validator("provider", "api_base_url", "api_key", "model", mode="before")
+    @classmethod
+    def strip_optional_string_fields(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class DiscoverModelsRequest(BaseModel):
+    api_base_url: str = Field(min_length=5, max_length=300)
+    api_key: str = Field(min_length=10, max_length=300)
+
+    @field_validator("api_base_url", "api_key", mode="before")
+    @classmethod
+    def strip_required_string_fields(cls, value: str) -> str:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class LLMModelItem(BaseModel):
+    id: str
+    provider: str | None = None
+    owned_by: str | None = None
+    created: int | None = None
+
+
+class DiscoverModelsResponse(BaseModel):
+    models: list[LLMModelItem]
+
+
+class ProviderCatalogItem(BaseModel):
+    id: str
+    label: str
+    category: str = "International First-party APIs"
+    runtime_support: Literal["openai_compatible", "adapter_required"] = "openai_compatible"
+    api_base_url: str
+    models: list[str]
+
+
+class LatestCatalogResponse(BaseModel):
+    source: str
+    providers: list[ProviderCatalogItem]
+
+
 class IdeaCreate(BaseModel):
     title: str = Field(min_length=4, max_length=160)
     description: str = Field(min_length=20, max_length=4000)
     target_user: str | None = Field(default=None, max_length=240)
     problem_statement: str | None = Field(default=None, max_length=600)
+    llm_config: LLMRuntimeConfig | None = None
 
     @field_validator("title", "description", mode="before")
     @classmethod
@@ -84,4 +140,3 @@ class IdeaDetail(IdeaRead):
 class ValidateIdeaResponse(BaseModel):
     idea: IdeaRead
     evaluation: EvaluationRead
-

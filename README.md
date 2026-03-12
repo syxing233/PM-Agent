@@ -9,6 +9,11 @@
 - 输出 MVP 范围、技术风险和 3 天执行计划
 - 记录历史想法，支持查看每条想法的评估详情
 - 提供面试专用页面（`/interview`）用于可视化展示 Agent 节点、技术栈与版本更新
+- 前端支持按请求切换模型与 API 参数（Provider、Model、Base URL、API Key、Temperature、Timeout）
+  - 预置 Provider 已覆盖国际与国内主流：OpenAI、Anthropic、Gemini、xAI、Mistral、Cohere、Qwen、DeepSeek、Moonshot、智谱、千帆、混元、方舟、OpenRouter
+  - Provider 与 Model 都支持“预置选择 + 自定义输入”双模式
+  - 支持在线拉取最新 Provider/模型目录用于选择（公共目录源：OpenRouter）
+  - 对非 OpenAI Compatible 官方接口会在前端给出“需要适配器/网关”提示
 
 ## 技术栈
 
@@ -76,6 +81,30 @@ docker compose up --build
 - `POST /api/v1/ideas/validate`: 创建想法并生成评估
 - `GET /api/v1/ideas`: 获取历史想法和最新评估
 - `GET /api/v1/ideas/{idea_id}`: 获取想法详情与全部评估历史
+- `POST /api/v1/llm/discover-models`: 按 `api_base_url + api_key` 拉取 Provider 最新模型列表
+- `GET /api/v1/llm/latest-catalog`: 在线获取公开最新模型目录（当前来源：OpenRouter）
+
+`POST /api/v1/ideas/validate` 现在支持可选字段 `llm_config`（请求级配置，不写入数据库）：
+
+```json
+{
+  "llm_config": {
+    "enabled": true,
+    "provider": "openai",
+    "api_base_url": "https://api.openai.com/v1",
+    "api_key": "sk-***",
+    "model": "gpt-4.1-mini",
+    "temperature": 0.2,
+    "timeout_seconds": 25
+  }
+}
+```
+
+说明：
+
+- 当前后端使用 OpenAI Compatible `chat/completions` 协议
+- 预置列表里部分 Provider 为“目录级支持”，若官方接口不兼容 OpenAI 协议，需要网关或适配层后再直连本后端
+- 当 API 配置不可用或调用失败时，会自动回退到规则评估引擎
 
 ## 面试页面维护方式
 
@@ -83,6 +112,7 @@ docker compose up --build
 - 后续每次项目更新时，只需要修改 `frontend/lib/interview-content.ts`：
   - 在 `projectUpdates` 新增版本变更记录
   - 在 `agentNodes` 补充新增节点
+  - 在 `agentGraphNodes` 和 `agentGraphEdges` 更新画布节点与连线
   - 在 `techLayers` 补充新增技术栈
 - 页面会自动把变更、节点和技术可视化展示
 
